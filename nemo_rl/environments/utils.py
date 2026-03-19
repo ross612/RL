@@ -53,6 +53,9 @@ ENV_REGISTRY: Dict[str, EnvRegistryEntry] = {
     "nemo_gym": {
         "actor_class_fqn": "nemo_rl.environments.nemo_gym.NemoGym",
     },
+    "openreward": {
+        "actor_class_fqn": "nemo_rl.environments.openreward_environment.OpenRewardEnvironment",
+    },
 }
 
 

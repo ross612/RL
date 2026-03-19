@@ -1,0 +1,96 @@
+# GRPO Training with OpenReward Environments
+#
+# This config enables GRPO training against any hosted OpenReward environment.
+# See docs/guides/openreward.md for setup instructions.
+#
+# Usage:
+#   python examples/run_grpo_openreward.py --config examples/configs/grpo_openreward.yaml
+#
+#   # Override environment:
+#   python examples/run_grpo_openreward.py \
+#     ++env.openreward_env.environment_name="YourOrg/YourEnv"
+#
+# Prerequisites:
+#   pip install openreward
+#   export OPENREWARD_API_KEY=your-key
+
+defaults: "grpo_math_1B.yaml"
+
+grpo:
+  num_prompts_per_step: 16
+  num_generations_per_prompt: 8
+  max_rollout_turns: 20  # Max turns per episode. Set to 1 for single-turn environments.
+  max_num_steps: 5000
+  max_num_epochs: 1
+  seed: 42
+
+checkpointing:
+  enabled: true
+  checkpoint_dir: "results/grpo-openreward"
+  metric_name: "val:accuracy"
+  higher_is_better: true
+  keep_top_k: 3
+  save_period: 10
+
+policy:
+  model_name: "Qwen/Qwen2.5-7B-Instruct"
+  max_total_sequence_length: 4096
+
+  dtensor_cfg:
+    enabled: true
+    cpu_offload: true
+    activation_checkpointing: true
+
+  generation:
+    backend: "vllm"
+    max_new_tokens: ${policy.max_total_sequence_length}
+    temperature: 0.7
+    top_p: 0.95
+    stop_token_ids: null
+    stop_strings: ["</tool_call>"]  # Stop generation when tool call is complete
+    vllm_cfg:
+      async_engine: false
+      tensor_parallel_size: 1
+      pipeline_parallel_size: 1
+      expert_parallel_size: 1
+      gpu_memory_utilization: 0.6
+      max_model_len: ${policy.max_total_sequence_length}
+
+data:
+  add_system_prompt: false
+  shuffle: false  # OpenReward tasks provide their own ordering
+
+# OpenReward environment configuration
+# The key name (openreward_env) is the task_name used internally.
+env:
+  openreward_env:
+    environment_name: "GeneralReasoning/CTF"  # Replace with your OpenReward environment
+    split: "train"
+    val_split: "test"
+    openreward_api_key: null  # Set via OPENREWARD_API_KEY env var or override here
+    secrets: {}               # Secrets passed to OpenReward sessions (e.g. openai_api_key)
+    tool_call_format: "xml"   # "xml" or "json" - how model outputs tool calls
+    tool_call_xml_tag: "tool_call"  # XML tag name for tool calls
+    max_concurrent_sessions: 64     # Max concurrent OpenReward HTTP sessions
+
+logger:
+  log_dir: "logs"
+  num_val_samples_to_print: 0
+  wandb_enabled: false
+  tensorboard_enabled: false
+  mlflow_enabled: false
+  swanlab_enabled: false
+  monitor_gpus: true
+  wandb:
+    project: "grpo-dev"
+    name: "grpo-dev-openreward"
+  swanlab:
+    project: "grpo-dev"
+    name: "grpo-dev-openreward"
+  tensorboard: {}
+  mlflow:
+    experiment_name: "grpo-dev"
+    run_name: "grpo-dev-openreward"
+  gpu_monitoring:
+    collection_interval: 10
+    flush_interval: 10
